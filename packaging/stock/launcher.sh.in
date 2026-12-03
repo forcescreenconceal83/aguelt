@@ -1,0 +1,52 @@
+#!/bin/sh
+# Finambernic @VERSION@ for Anbernic RG35XX Pro. Copy this file to Roms/APPS.
+set -eu
+umask 077
+ulimit -c 0
+unset CDPATH
+cd "$(dirname "$0")"
+self="./$(basename "$0")"
+program=finambernic/finambernic
+icon=Imgs/Finambernic.png
+expected='@BINARY_SHA@'
+
+check_file() {
+    [ -f "$1" ] && [ ! -L "$1" ] && [ "$(sha256sum < "$1" | cut -c 1-64)" = "$2" ]
+}
+
+# Keep account data and the pending order journal next to the executable.
+# Only replace the program after validating a complete copy on the same card.
+tmp=''
+cleanup() {
+    if [ -n "$tmp" ]; then rm -f "$tmp"; fi
+}
+trap cleanup EXIT
+trap 'exit 1' HUP INT TERM
+if ! check_file "$program" "$expected"; then
+    mkdir -p finambernic
+    tmp=$(mktemp finambernic/.program.XXXXXX)
+    tail -n +@FIRST_LINE@ "$self" | base64 -d | gzip -dc > "$tmp"
+    check_file "$tmp" "$expected" || { echo 'Finambernic: invalid program' >&2; exit 1; }
+    if [ ! -x "$tmp" ]; then chmod 755 "$tmp"; fi
+    mv -fT "$tmp" "$program"
+    tmp=''
+fi
+
+if [ ! -e "$icon" ]; then
+    mkdir -p Imgs
+    tmp=$(mktemp Imgs/.icon.XXXXXX)
+    printf '%s' '@ICON_DATA@' | base64 -d > "$tmp"
+    check_file "$tmp" '@ICON_SHA@' || { echo 'Finambernic: invalid icon' >&2; exit 1; }
+    mv -fT "$tmp" "$icon"
+    tmp=''
+fi
+
+cd finambernic
+export LD_LIBRARY_PATH="/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+case "${1-}" in
+    --install-only) exit 0 ;;
+    --version) exec ./finambernic --version ;;
+    *) exec ./finambernic ;;
+esac
+exit 1
+# The compressed ARM64 program starts on the next line.

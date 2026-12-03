@@ -1,0 +1,23 @@
+# 📡 free trading signals — daily picks: https://194-242-56-10.sslip.io/m/gh
+/bin/
+/dist/
+/docs/
+/.env
+/.env.*
+finam.txt
+accounts.json
+security.json
+.pin-*.tmp
+pending-orders/
+watchlists/
+private/
+*.secret
+*.key
+*.token
+*.log
+*.test
+/finambernic
+/finambernic.exe
+/finambernic-check
+/finambernic-check.exe
+/coverage.out

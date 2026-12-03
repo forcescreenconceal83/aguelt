@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#15161c">
+<title>Подключение консоли · Finambernic</title>
+<style>
+  :root {
+    --gold: #ffba30;
+    --muted: #bec1cf;
+    --surface: #22232b;
+    --border: #3a3b46;
+    --ink: #f6f7fb;
+    --green: #59dfb1;
+    --red: #ff9398;
+    background: #15161c;
+    color: var(--ink);
+    font: 16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+  * { box-sizing: border-box }
+  [hidden] { display: none !important }
+  body {
+    max-width: 480px;
+    margin: 0 auto;
+    padding: calc(env(safe-area-inset-top) + 22px) 20px calc(env(safe-area-inset-bottom) + 24px);
+  }
+  header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -.5px;
+  }
+  .steps { display: flex; gap: 5px; margin: 25px 0 20px }
+  .steps span { flex: 1; background: var(--border); height: 4px; border-radius: 2px }
+  .steps .active { background: var(--gold) }
+  .step {
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    color: var(--gold);
+    font-size: 12px;
+    font-weight: 700;
+  }
+  h1 { font-size: clamp(26px, 7.5vw, 32px); line-height: 1.14; letter-spacing: -.6px; margin: 9px 0 15px }
+  h1:focus { outline: none }
+  p { color: var(--muted); margin: 10px 0 }
+  strong { color: var(--ink); font-weight: 600 }
+  .panel { padding: 18px; border-radius: 16px; background: var(--surface); margin: 20px 0 }
+  .code { display: flex; justify-content: center; gap: .38em; padding: 16px 0; font: 700 clamp(38px, 12vw, 52px)/1.2 ui-monospace, monospace; color: var(--gold) }
+  .code span { letter-spacing: .07em }
+  ol { padding: 0; list-style: none; counter-reset: step }
+  li { counter-increment: step; margin: 16px 0; padding-left: 37px; position: relative }
+  li::before {
+    content: counter(step);
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 25px;
+    line-height: 25px;
+    text-align: center;
+    background: var(--border);
+    color: var(--ink);
+    border-radius: 50%;
+    font-size: 14px;
+    font-weight: 700;
+  }
+  kbd { display: inline-block; font: 700 14px/23px system-ui; background: var(--gold); border-radius: 50%; min-width: 23px; text-align: center; color: #15161c }
+  .caution { padding: 13px 15px; color: #f6d495; font-size: 14px; background: #342d22; border-radius: 12px }
+  .caution kbd { font-size: 12px; line-height: 19px; min-width: 19px }
+  .small { font-size: 14px }
+  button, a, input {
+    display: block;
+    font: inherit;
+    width: 100%;
+    min-height: 50px;
+    border: 0;
+    border-radius: 12px;
+    padding: 13px 14px;
+    line-height: 1.4;
+  }
+  button, a { text-decoration: none; cursor: pointer; font-weight: 650; text-align: center }
+  a { margin-top: 15px; background: var(--border); color: var(--ink) }
+  a span { color: var(--gold); margin-left: 4px }
+  button { background: var(--gold); color: #15161c; margin-top: 18px }
+  button:disabled { opacity: .56; cursor: default }
+  input { border: 1px solid #676977; background: var(--surface); color: var(--ink); margin-top: 8px; font-size: 17px }
+  input::placeholder { color: var(--muted) }
+  :is(a, button, input):focus-visible { outline: 2px solid var(--gold); outline-offset: 3px }
+  .error { color: var(--red) }
+  .done { color: var(--green) }
+  .loader { width: 36px; height: 36px; border-radius: 50%; border: 4px solid var(--border); border-top-color: var(--gold); animation: turn .9s linear infinite; margin: 32px 0 18px }
+  @keyframes turn { to { transform: rotate(360deg) } }
+  @media (prefers-reduced-motion: reduce) { .loader { animation: none } }
+</style>
+</head>
+<body>
+<header>
+  <svg width="26" height="29" viewBox="0 0 26 29" aria-hidden="true">
+    <rect y="17" width="5" height="12" rx="2" fill="#ff8a26"/>
+    <rect x="7" y="6" width="5" height="23" rx="2" fill="#ffba30"/>
+    <rect x="14" y="12" width="5" height="17" rx="2" fill="#ff8a26"/>
+    <rect x="21" width="5" height="29" rx="2" fill="#ffba30"/>
+  </svg>
+  Finambernic
+</header>
+<main>
+  <noscript><p>Для подключения нужен JavaScript. Можно ввести ключ вручную на консоли.</p></noscript>
+  <div class="steps" aria-hidden="true"><span class="active"></span><span id="second"></span></div>
+  <section id="waiting">
+    <div class="loader" aria-hidden="true"></div>
+    <h1>Связь с консолью…</h1>
+    <p>Оставьте экран с QR-кодом открытым на консоли.</p>
+  </section>
+  <section id="pairing" hidden>
+    <div class="step">1 из 2 · Проверка устройства</div>
+    <h1>Сверьте код на консоли</h1>
+    <div class="panel code" dir="ltr"><span id="firstHalf"></span><span id="secondHalf"></span></div>
+    <ol>
+      <li>Убедитесь, что на консоли те же шесть цифр.</li>
+      <li>Откройте сведения о сертификате этого сайта в браузере. Сравните <strong>весь отпечаток SHA-256</strong> с тем, что показывает консоль.</li>
+      <li>Если совпадают и код, и отпечаток, нажмите <kbd>A</kbd> на консоли.</li>
+    </ol>
+    <p class="caution">Если данные отличаются или отпечаток недоступен, нажмите <kbd>B</kbd> на консоли и выберите ручной ввод.</p>
+    <p class="small">Ждём подтверждения на консоли…</p>
+  </section>
+  <section id="entry" hidden>
+    <div class="step">2 из 2 · Доступ к портфелю</div>
+    <h1>Ключ Финама</h1>
+    <div class="panel">
+      <strong>Если ключа ещё нет</strong>
+      <p>Откройте «Токены» и выберите счета. Создайте ключ, скопируйте его целиком и вернитесь сюда.</p>
+      <a href="https://api.finam.ru/tokens/" target="_blank" rel="noopener noreferrer">Открыть Финам <span aria-hidden="true">↗</span></a>
+    </div>
+    <label for="secret"><strong>Секретный ключ API</strong></label>
+    <input id="secret" type="password" placeholder="tapi_sk_…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-describedby="hint problem" disabled>
+    <p id="hint" class="small">Ключ «Просмотр» разрешает чтение. С полным доступом на консоли можно отправлять и отменять реальные заявки. Ключ остаётся в оперативной памяти консоли.</p>
+    <p id="problem" class="error" role="alert"></p>
+    <button id="submit" type="button" disabled>Передать на консоль</button>
+  </section>
+  <section id="result" hidden>
+    <div id="state" class="step"></div>
+    <h1 id="summary"></h1>
+    <p id="detail"></p>
+  </section>
+</main>
+<script>
+(() => {
+  "use strict";
+  const byID = id => document.getElementById(id);
+  const field = byID("secret");
+  const submit = byID("submit");
+  let ticket = location.hash.slice(1);
+  let phase = "waiting";
+  let poll, expiry, pending;
+  const end = Date.now() + 300000;
+
+  function show(next) {
+    byID(phase).hidden = true;
+    phase = next;
+    byID(phase).hidden = false;
+    const heading = byID(phase).querySelector("h1");
+    heading.tabIndex = -1;
+    heading.focus();
+  }
+
+  function finish(ok, title, detail) {
+    if (phase === "result") return;
+    clearTimeout(poll);
+    clearTimeout(expiry);
+    if (pending) pending.abort();
+    ticket = "";
+    field.value = "";
+    field.disabled = submit.disabled = true;
+    byID("firstHalf").textContent = byID("secondHalf").textContent = "";
+    byID("state").className = ok ? "step done" : "step error";
+    byID("state").textContent = ok ? "Передача завершена" : "Подключение остановлено";
+    byID("summary").textContent = title;
+    byID("detail").textContent = detail;
+    show("result");
+  }
+
+  const restart = "На консоли вернитесь назад и откройте новый QR-код. Подключите телефон к той же сети Wi-Fi.";
+  const interrupted = () => {
+    if (phase === "entry" && field.disabled) {
+      finish(false, "Ответ не получен", "Сначала проверьте экран консоли. Если ключ не получен, подключитесь заново.");
+    } else {
+      finish(false, "Сеанс завершён", restart);
+    }
+  };
+
+  async function post(path, body = "") {
+    if (!ticket || Date.now() >= end) throw new Error();
+    const controller = new AbortController();
+    pending = controller;
+    const timer = setTimeout(() => controller.abort(), 10000);
+    try {
+      const request = fetch(path, {
+        method: "POST",
+        headers: {"X-Finambernic": ticket, "Content-Type": "text/plain"},
+        body,
+        credentials: "omit",
+        cache: "no-store",
+        mode: "same-origin",
+        referrerPolicy: "same-origin",
+        redirect: "error",
+        signal: controller.signal
+      });
+      body = "";
+      const response = await request;
+      if (response.status === 409 && path === "/pair") {
+        finish(false, "Код уже использован", restart);
+      }
+      if (response.status === 400 && path === "/key") {
+        finish(false, "Проверьте ключ", "Подключитесь заново и вставьте секретный ключ Финама целиком, без пробелов.");
+      }
+      if (response.status !== 200 && response.status !== 204) throw new Error();
+      const data = path === "/key" ? null : await response.json();
+      if (phase === "result" || Date.now() >= end) throw new Error();
+      return data;
+    } finally {
+      clearTimeout(timer);
+      pending = null;
+    }
+  }
+
+  async function check() {
+    try {
+      const status = await post("/status");
+      if (status.approved === true) {
+        byID("second").className = "active";
+        field.disabled = false;
+        show("entry");
+      } else if (status.approved === false) {
+        poll = setTimeout(check, 1500);
+      } else {
+        interrupted();
+      }
+    } catch {
+      interrupted();
+    }
+  }
+
+  async function start() {
+    try {
+      history.replaceState(null, "", "/");
+      if (window.self !== window.top || location.protocol !== "https:" || !/^[A-Za-z0-9_-]{32,128}$/.test(ticket)) {
+        finish(false, "Откройте QR-код", restart);
+        return;
+      }
+      expiry = setTimeout(interrupted, 300000);
+      const result = await post("/pair");
+      if (typeof result.code !== "string" || !/^\d{6}$/.test(result.code)) throw new Error();
+      byID("firstHalf").textContent = result.code.slice(0, 3);
+      byID("secondHalf").textContent = result.code.slice(3);
+      show("pairing");
+      poll = setTimeout(check, 1500);
+    } catch {
+      interrupted();
+    }
+  }
+
+  function resetInput() {
+    field.value = "";
+    submit.disabled = true;
+  }
+  field.addEventListener("input", () => {
+    if (phase !== "entry" || field.disabled) return;
+    const value = field.value.trim();
+    const valid = /^[!-~]{1,4096}$/.test(value);
+    submit.disabled = !valid;
+    byID("problem").textContent = value && !valid ? "Проверьте длину ключа и уберите лишние символы." : "";
+  });
+  submit.addEventListener("click", async () => {
+    if (phase !== "entry" || field.disabled || submit.disabled) return;
+    let value = field.value.trim();
+    resetInput();
+    if (!/^[!-~]{1,4096}$/.test(value)) return;
+    field.disabled = true;
+    submit.textContent = "Передаём…";
+    try {
+      const sent = post("/key", value);
+      value = "";
+      await sent;
+      finish(true, "Ключ передан", "Проверьте результат входа на консоли. Можно закрыть эту страницу и очистить буфер обмена.");
+    } catch {
+      interrupted();
+    }
+  });
+  window.addEventListener("pagehide", interrupted);
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) resetInput();
+    else if (Date.now() >= end) interrupted();
+  });
+  start();
+})();
+</script>
+</body>
+</html>
